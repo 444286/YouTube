@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>VideoHub</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #272727;
+    --accent: #ff0000;
+    --accent2: #ff4444;
+    --text: #f1f1f1;
+    --text2: #aaaaaa;
+    --border: #333;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* TOP NAV */
+  .topnav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 700; color: var(--text); }
+  .logo-icon { background: var(--accent); border-radius: 6px; width: 32px; height: 22px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon::after { content: '▶'; color: white; font-size: 12px; }
+  .nav-icons { display: flex; gap: 18px; align-items: center; }
+  .nav-icon { font-size: 22px; cursor: pointer; color: var(--text2); transition: color 0.2s; }
+  .nav-icon:hover { color: var(--text); }
+
+  /* SEARCH BAR */
+  .search-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+    background: var(--bg);
+    padding: 10px 16px;
+    display: none; align-items: center; gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .search-bar.active { display: flex; }
+  .search-bar input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 24px; padding: 10px 18px; color: var(--text);
+    font-size: 16px; outline: none;
+  }
+  .search-bar input::placeholder { color: var(--text2); }
+  .search-bar input:focus { border-color: #666; }
+  .search-back { font-size: 24px; cursor: pointer; color: var(--text2); }
+
+  /* CATEGORY CHIPS */
+  .categories {
+    position: fixed; top: 57px; left: 0; right: 0; z-index: 99;
+    background: var(--bg);
+    display: flex; gap: 10px; padding: 10px 16px;
+    overflow-x: auto; scrollbar-width: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .categories::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0; background: var(--surface2); border: none;
+    color: var(--text2); padding: 7px 14px; border-radius: 20px;
+    font-size: 13px; cursor: pointer; transition: all 0.2s;
+  }
+  .chip.active { background: var(--text); color: var(--bg); font-weight: 600; }
+
+  /* MAIN CONTENT */
+  .main { padding-top: 120px; padding-bottom: 80px; }
+
+  /* VIDEO FEED */
+  .feed { padding: 0 0 8px; }
+  .video-card { margin-bottom: 16px; cursor: pointer; }
+  .thumb-wrap { position: relative; width: 100%; aspect-ratio: 16/9; background: var(--surface); overflow: hidden; }
+  .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb-placeholder { width: 100%; height: 100%; background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460); display: flex; align-items: center; justify-content: center; font-size: 48px; }
+  .duration { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.85); color: white; font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 4px; }
+  .progress-bar { height: 3px; background: var(--accent); width: 0%; }
+
+  .video-info { display: flex; gap: 12px; padding: 10px 12px; }
+  .channel-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #ff6b35); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; flex-shrink: 0; }
+  .video-meta { flex: 1; min-width: 0; }
+  .video-title { font-size: 14px; font-weight: 600; line-height: 1.4; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .video-sub { font-size: 12px; color: var(--text2); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .dot { font-size: 10px; }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+    background: var(--bg); border-top: 1px solid var(--border);
+    display: flex;
+  }
+  .nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 8px 0; gap: 4px; cursor: pointer;
+    color: var(--text2); font-size: 10px; border: none; background: none;
+    transition: color 0.2s;
+  }
+  .nav-btn.active { color: var(--text); }
+  .nav-btn.active .nav-btn-icon { filter: brightness(1); }
+  .nav-btn-icon { font-size: 22px; }
+
+  /* VIDEO PLAYER SCREEN */
+  .player-screen {
+    display: none; position: fixed; inset: 0; z-index: 300;
+    background: var(--bg); overflow-y: auto;
+  }
+  .player-screen.open { display: block; }
+  .player-video { width: 100%; aspect-ratio: 16/9; background: #000; position: relative; }
+  .player-video video, .player-video iframe { width: 100%; height: 100%; display: block; }
+  .player-placeholder { width: 100%; height: 100%; background: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  .play-btn-big { width: 70px; height: 70px; background: rgba(255,255,255,0.15); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; cursor: pointer; backdrop-filter: blur(4px); border: 2px solid rgba(255,255,255,0.3); }
+  .player-back { position: absolute; top: 12px; left: 12px; background: rgba(0,0,0,0.7); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; z-index: 10; }
+
+  .player-details { padding: 14px; }
+  .player-title { font-size: 16px; font-weight: 700; line-height: 1.4; margin-bottom: 8px; }
+  .player-stats { font-size: 13px; color: var(--text2); margin-bottom: 14px; }
+  .action-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+  .action-row::-webkit-scrollbar { display: none; }
+  .action-btn {
+    flex-shrink: 0; background: var(--surface2); border: none; color: var(--text);
+    padding: 8px 16px; border-radius: 20px; font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; gap: 6px; transition: background 0.2s;
+  }
+  .action-btn:hover, .action-btn.active { background: var(--surface); }
+  .action-btn.like.liked { background: var(--accent); }
+
+  .channel-row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-top: 8px; }
+  .subscribe-btn { margin-left: auto; background: var(--text); color: var(--bg); border: none; padding: 8px 16px; border-radius: 20px; font-weight: 700; font-size: 13px; cursor: pointer; transition: opacity 0.2s; }
+  .subscribe-btn.subscribed { background: var(--surface2); color: var(--text2); }
+
+  /* COMMENTS */
+  .comments-section { padding: 14px; }
+  .comments-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+  .comment-input-row { display: flex; gap: 10px; margin-bottom: 20px; }
+  .comment-input-row textarea {
+    flex: 1; background: transparent; border: none; border-bottom: 1px solid var(--border);
+    color: var(--text); font-size: 14px; resize: none; height: 36px; outline: none; padding: 4px 0;
+    font-family: inherit;
+  }
+  .comment-input-row textarea::placeholder { color: var(--text2); }
+  .send-btn { background: var(--accent); border: none; color: white; padding: 6px 14px; border-radius: 20px; font-size: 13px; cursor: pointer; font-weight: 700; align-self: flex-end; }
+  .comment-item { display: flex; gap: 10px; margin-bottom: 18px; }
+  .comment-avatar { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; }
+  .comment-body { flex: 1; }
+  .comment-name { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .comment-text { font-size: 14px; color: var(--text2); line-height: 1.5; }
+  .comment-likes { font-size: 12px; color: var(--text2); margin-top: 6px; cursor: pointer; }
+
+  /* UPLOAD SCREEN */
+  .upload-screen {
+    display: none; position: fixed; inset: 0; z-index: 300;
+    background: var(--bg); overflow-y: auto; padding: 20px 16px;
+  }
+  .upload-screen.open { display: block; }
+  .upload-header { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; padding-top: 8px; }
+  .upload-header h2 { font-size: 20px; font-weight: 700; }
+  .upload-zone {
+    border: 2px dashed var(--border); border-radius: 16px; padding: 40px 20px;
+    text-align: center; margin-bottom: 20px; cursor: pointer; transition: border-color 0.2s;
+  }
+  .upload-zone:hover { border-color: var(--accent); }
+  .upload-zone .upload-icon { font-size: 48px; margin-bottom: 12px; }
+  .upload-zone p { color: var(--text2); font-size: 14px; }
+  .upload-zone strong { color: var(--text); }
+  .form-group { margin-bottom: 18px; }
+  .form-label { font-size: 13px; color: var(--text2); margin-bottom: 8px; display: block; }
+  .form-input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); padding: 12px 14px; border-radius: 10px; font-size: 15px;
+    outline: none; font-family: inherit;
+  }
+  .form-input:focus { border-color: #666; }
+  textarea.form-input { resize: vertical; min-height: 80px; }
+  .upload-btn {
+    width: 100%; background: var(--accent); border: none; color: white;
+    padding: 14px; border-radius: 10px; font-size: 16px; font-weight: 700;
+    cursor: pointer; margin-top: 8px; transition: opacity 0.2s;
+  }
+  .upload-btn:hover { opacity: 0.9; }
+
+  /* PROFILE SCREEN */
+  .profile-screen {
+    display: none; position: fixed; inset: 0; z-index: 300;
+    background: var(--bg); overflow-y: auto;
+  }
+  .profile-screen.open { display: block; }
+  .profile-header { background: linear-gradient(180deg, #1a0000, var(--bg)); padding: 50px 20px 20px; text-align: center; }
+  .profile-avatar { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #ff6b35); display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700; margin: 0 auto 12px; }
+  .profile-name { font-size: 22px; font-weight: 700; }
+  .profile-handle { color: var(--text2); font-size: 14px; margin-top: 4px; }
+  .profile-stats { display: flex; justify-content: center; gap: 32px; margin-top: 20px; }
+  .stat-item { text-align: center; }
+  .stat-num { font-size: 20px; font-weight: 700; }
+  .stat-label { font-size: 12px; color: var(--text2); }
+  .profile-content { padding: 16px; }
+  .section-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; }
+  .my-video-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .my-video-item { cursor: pointer; }
+  .my-video-thumb { aspect-ratio: 16/9; border-radius: 8px; background: var(--surface); overflow: hidden; margin-bottom: 6px; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+  .my-video-title { font-size: 12px; line-height: 1.3; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface2); color: var(--text); padding: 10px 20px;
+    border-radius: 24px; font-size: 14px; z-index: 500; opacity: 0;
+    transition: all 0.3s; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* SEARCH RESULTS */
+  .search-results { padding: 0 12px; }
+  .no-results { text-align: center; padding: 60px 20px; color: var(--text2); }
+  .no-results .no-icon { font-size: 48px; margin-bottom: 12px; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<div class="topnav" id="topnav">
+  <div class="logo">
+    <div class="logo-icon"></div>
+    VideoHub
+  </div>
+  <div class="nav-icons">
+    <span class="nav-icon" onclick="openSearch()">🔍</span>
+    <span class="nav-icon" onclick="openProfile()">👤</span>
+  </div>
+</div>
+
+<!-- SEARCH BAR -->
+<div class="search-bar" id="searchBar">
+  <span class="search-back" onclick="closeSearch()">←</span>
+  <input type="text" id="searchInput" placeholder="ভিডিও খুঁজুন..." oninput="doSearch(this.value)" />
+</div>
+
+<!-- CATEGORIES -->
+<div class="categories" id="categories">
+  <button class="chip active" onclick="filterCategory(this, 'সব')">সব</button>
+  <button class="chip" onclick="filterCategory(this, 'মিউজিক')">🎵 মিউজিক</button>
+  <button class="chip" onclick="filterCategory(this, 'গেমিং')">🎮 গেমিং</button>
+  <button class="chip" onclick="filterCategory(this, 'শিক্ষা')">📚 শিক্ষা</button>
+  <button class="chip" onclick="filterCategory(this, 'নিউজ')">📰 নিউজ</button>
+  <button class="chip" onclick="filterCategory(this, 'ফানি')">😂 ফানি</button>
+  <button class="chip" onclick="filterCategory(this, 'রান্না')">🍳 রান্না</button>
+  <button class="chip" onclick="filterCategory(this, 'স্পোর্টস')">⚽ স্পোর্টস</button>
+</div>
+
+<!-- MAIN FEED -->
+<div class="main" id="mainFeed">
+  <div class="feed" id="videoFeed"></div>
+</div>
+
+<!-- VIDEO PLAYER SCREEN -->
+<div class="player-screen" id="playerScreen">
+  <div class="player-video" id="playerVideo">
+    <div class="player-back" onclick="closePlayer()">←</div>
+    <div class="player-placeholder" id="playerPlaceholder">
+      <div style="font-size:64px" id="playerEmoji">🎬</div>
+      <div class="play-btn-big" onclick="togglePlay(this)">▶</div>
+      <div style="color:var(--text2);font-size:13px">ভিডিও চলছে...</div>
+    </div>
+  </div>
+  <div class="player-details">
+    <div class="player-title" id="playerTitle">ভিডিও টাইটেল</div>
+    <div class="player-stats" id="playerStats">১.২ মিলিয়ন ভিউ • ২ দিন আগে</div>
+    <div class="action-row">
+      <button class="action-btn like" id="likeBtn" onclick="toggleLike()">👍 <span id="likeCount">1.2K</span></button>
+      <button class="action-btn" onclick="toggleDislike()">👎 Dislike</button>
+      <button class="action-btn" onclick="shareVideo()">↗ Share</button>
+      <button class="action-btn" onclick="saveVideo()">🔖 Save</button>
+    </div>
+    <div class="channel-row">
+      <div class="channel-avatar" id="playerChannelAvatar">A</div>
+      <div>
+        <div style="font-weight:700;font-size:14px" id="playerChannelName">Channel</div>
+        <div style="font-size:12px;color:var(--text2)" id="playerChannelSubs">১০K সাবস্ক্রাইবার</div>
+      </div>
+      <button class="subscribe-btn" id="subBtn" onclick="toggleSubscribe()">Subscribe</button>
+    </div>
+  </div>
+  <div class="comments-section">
+    <div class="comments-title" id="commentsTitle">কমেন্ট (১২)</div>
+    <div class="comment-input-row">
+      <div class="channel-avatar" style="width:34px;height:34px;font-size:14px;background:linear-gradient(135deg,#7c3aed,#2563eb)">আ</div>
+      <textarea placeholder="কমেন্ট করুন..." id="commentInput"></textarea>
+      <button class="send-btn" onclick="addComment()">পাঠান</button>
+    </div>
+    <div id="commentsList"></div>
+  </div>
+</div>
+
+<!-- UPLOAD SCREEN -->
+<div class="upload-screen" id="uploadScreen">
+  <div class="upload-header">
+    <span style="font-size:24px;cursor:pointer" onclick="closeUpload()">←</span>
+    <h2>ভিডিও আপলোড করুন</h2>
+  </div>
+  <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+    <div class="upload-icon">📹</div>
+    <p><strong>ভিডিও সিলেক্ট করুন</strong></p>
+    <p style="margin-top:6px">MP4, MKV, AVI সাপোর্টেড</p>
+    <input type="file" id="fileInput" accept="video/*" style="display:none" onchange="handleFileSelect(this)">
+  </div>
+  <div id="uploadPreview" class="hidden" style="background:var(--surface);border-radius:10px;padding:14px;margin-bottom:18px;display:flex;align-items:center;gap:12px;">
+    <span style="font-size:32px">🎬</span>
+    <div>
+      <div id="uploadFileName" style="font-size:14px;font-weight:600"></div>
+      <div id="uploadFileSize" style="font-size:12px;color:var(--text2)"></div>
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="form-label">ভিডিও টাইটেল *</label>
+    <input type="text" class="form-input" id="uploadTitle" placeholder="আপনার ভিডিওর শিরোনাম লিখুন">
+  </div>
+  <div class="form-group">
+    <label class="form-label">বিবরণ</label>
+    <textarea class="form-input" id="uploadDesc" placeholder="ভিডিও সম্পর্কে বলুন..."></textarea>
+  </div>
+  <div class="form-group">
+    <label class="form-label">ক্যাটাগরি</label>
+    <select class="form-input" id="uploadCat">
+      <option value="সব">সব</option>
+      <option value="মিউজিক">🎵 মিউজিক</option>
+      <option value="গেমিং">🎮 গেমিং</option>
+      <option value="শিক্ষা">📚 শিক্ষা</option>
+      <option value="ফানি">😂 ফানি</option>
+      <option value="রান্না">🍳 রান্না</option>
+      <option value="স্পোর্টস">⚽ স্পোর্টস</option>
+    </select>
+  </div>
+  <button class="upload-btn" onclick="submitUpload()">✅ আপলোড করুন</button>
+</div>
+
+<!-- PROFILE SCREEN -->
+<div class="profile-screen" id="profileScreen">
+  <div class="profile-header">
+    <div class="profile-avatar">আ</div>
+    <div class="profile-name">আমার চ্যানেল</div>
+    <div class="profile-handle">@mychannel</div>
+    <div class="profile-stats">
+      <div class="stat-item"><div class="stat-num" id="myVideosCount">0</div><div class="stat-label">ভিডিও</div></div>
+      <div class="stat-item"><div class="stat-num">২৩৪</div><div class="stat-label">সাবস্ক্রাইবার</div></div>
+      <div class="stat-item"><div class="stat-num">৫.৬K</div><div class="stat-label">ভিউ</div></div>
+    </div>
+  </div>
+  <div style="padding:14px;border-bottom:1px solid var(--border)">
+    <span style="cursor:pointer;font-size:22px" onclick="closeProfile()">← ফিরে যান</span>
+  </div>
+  <div class="profile-content">
+    <div class="section-title">আমার ভিডিও</div>
+    <div class="my-video-grid" id="myVideosGrid">
+      <div style="color:var(--text2);font-size:13px;grid-column:1/-1;text-align:center;padding:30px 0">
+        <div style="font-size:40px;margin-bottom:10px">📭</div>
+        এখনো কোনো ভিডিও নেই। আপলোড করুন!
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" id="navHome" onclick="switchTab('home')">
+    <span class="nav-btn-icon">🏠</span>হোম
+  </button>
+  <button class="nav-btn" id="navShorts" onclick="switchTab('shorts')">
+    <span class="nav-btn-icon">⚡</span>Shorts
+  </button>
+  <button class="nav-btn" id="navUpload" onclick="openUpload()">
+    <span class="nav-btn-icon" style="background:var(--accent);border-radius:10px;width:40px;height:32px;display:flex;align-items:center;justify-content:center;font-size:18px;color:white">➕</span>
+    <span style="visibility:hidden;font-size:1px">_</span>
+  </button>
+  <button class="nav-btn" id="navSubs" onclick="switchTab('subs')">
+    <span class="nav-btn-icon">📺</span>Subscriptions
+  </button>
+  <button class="nav-btn" id="navLib" onclick="switchTab('lib')">
+    <span class="nav-btn-icon">📚</span>Library
+  </button>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ================== DATA ==================
+const EMOJIS = ['🎬','🎵','🎮','📚','😂','🍳','⚽','🌍','🎨','🚀','🎭','🏆'];
+const COLORS = ['#e53e3e','#dd6b20','#d69e2e','#38a169','#3182ce','#805ad5','#d53f8c','#00b5d8'];
+
+const videos = [
+  { id:1, title:'বাংলাদেশের সেরা ১০টি খাবার | Best Foods of Bangladesh', channel:'ফুড বাংলা', avatar:'ফু', color:'#e53e3e', views:'২.৫ মিলিয়ন', time:'৩ দিন আগে', duration:'১২:৩৪', likes:1240, emoji:'🍳', category:'রান্না', comments:[{name:'রাহেলা', color:'#38a169', text:'এত সুন্দর রান্না! আমিও বানাতে চাই 😍', likes:234},{name:'করিম', color:'#3182ce', text:'দারুণ ভিডিও ভাই! সাবস্ক্রাইব করলাম', likes:87}]},
+  { id:2, title:'Free Fire নতুন আপডেট | অসাধারণ গেমপ্লে ২০২৫', channel:'গেমার বয়', avatar:'গে', color:'#805ad5', views:'৮৭০K', time:'৫ ঘন্টা আগে', duration:'১৮:২২', likes:3400, emoji:'🎮', category:'গেমিং', comments:[{name:'আরিফ', color:'#d69e2e', text:'ভাই অনেক ভালো খেলো! Pro player 🔥', likes:156},{name:'তামিম', color:'#d53f8c', text:'কোন সেটিংস ব্যবহার করো?', likes:43}]},
+  { id:3, title:'SSC পদার্থবিজ্ঞান | আলো ও শব্দ | সম্পূর্ণ ক্লাস', channel:'শিক্ষাগুরু', avatar:'শি', color:'#3182ce', views:'৩.২ মিলিয়ন', time:'১ সপ্তাহ আগে', duration:'৪৫:০০', likes:8900, emoji:'📚', category:'শিক্ষা', comments:[{name:'সাকিব', color:'#38a169', text:'স্যার অনেক সহজ করে বুঝিয়েছেন!', likes:445},{name:'মিম', color:'#e53e3e', text:'পরীক্ষার আগের রাতে দেখছি 😅', likes:892}]},
+  { id:4, title:'তুমি আমার - নতুন গান ২০২৫ | Official Music Video', channel:'Bangla Music', avatar:'বা', color:'#d53f8c', views:'৫.১ মিলিয়ন', time:'২ দিন আগে', duration:'৪:৫৬', likes:12400, emoji:'🎵', category:'মিউজিক', comments:[{name:'রিয়া', color:'#805ad5', text:'গানটা শুনে মন ভালো হয়ে গেল 💕', likes:678},{name:'জয়', color:'#3182ce', text:'বেস্ট গান এই বছরের!', likes:234}]},
+  { id:5, title:'ভুল বোঝাবুঝি | ফানি ভিডিও | হাসতে হাসতে শেষ 😂', channel:'হাসির আড্ডা', avatar:'হা', color:'#d69e2e', views:'১.৮ মিলিয়ন', time:'১ দিন আগে', duration:'৮:১৫', likes:6700, emoji:'😂', category:'ফানি', comments:[{name:'নাফিসা', color:'#e53e3e', text:'পেট ব্যথা করছে হাসতে হাসতে 🤣', likes:1234},{name:'তাহসিন', color:'#38a169', text:'আবার দেখলাম তবুও হাসলাম', likes:456}]},
+  { id:6, title:'বাংলাদেশ vs ভারত | ICC T20 2025 Highlights', channel:'Cricket BD', avatar:'ক্রি', color:'#38a169', views:'৯.৪ মিলিয়ন', time:'১২ ঘন্টা আগে', duration:'২২:৩৮', likes:24500, emoji:'⚽', category:'স্পোর্টস', comments:[{name:'রাফি', color:'#3182ce', text:'বাংলাদেশ জিন্দাবাদ! 🇧🇩🏏', likes:3456},{name:'আসিফ', color:'#d53f8c', text:'শেষ ওভারটা এখনো রোমাঞ্চকর!', likes:987}]},
+  { id:7, title:'ঢাকা শহরের অজানা গল্প | Documentary 2025', channel:'বাংলা ডক', avatar:'বা', color:'#00b5d8', views:'৪৫৬K', time:'৪ দিন আগে', duration:'৩৫:১২', likes:2100, emoji:'🌍', category:'সব', comments:[]},
+  { id:8, title:'রাতের চিকেন রোস্ট | Easy Recipe | মাত্র ৩০ মিনিটে', channel:'রান্নাঘর', avatar:'রা', color:'#dd6b20', views:'২.৯ মিলিয়ন', time:'৬ ঘন্টা আগে', duration:'১৫:৪৫', likes:9300, emoji:'🍳', category:'রান্না', comments:[]},
+];
+
+let myVideos = [];
+let currentVideo = null;
+let currentCategory = 'সব';
+let liked = false;
+let subscribed = false;
+let playing = false;
+
+// ================== RENDER ==================
+function renderFeed(list) {
+  const feed = document.getElementById('videoFeed');
+  if (!list.length) {
+    feed.innerHTML = `<div class="no-results"><div class="no-icon">🔍</div><p>কোনো ভিডিও পাওয়া যায়নি</p></div>`;
+    return;
+  }
+  feed.innerHTML = list.map(v => `
+    <div class="video-card" onclick="openVideo(${v.id})">
+      <div class="thumb-wrap">
+        <div class="thumb-placeholder">${v.emoji}</div>
+        <div class="duration">${v.duration}</div>
+      </div>
+      <div class="progress-bar" style="width:${v.progress||0}%"></div>
+      <div class="video-info">
+        <div class="channel-avatar" style="background:linear-gradient(135deg,${v.color},${v.color}99)">${v.avatar}</div>
+        <div class="video-meta">
+          <div class="video-title">${v.title}</div>
+          <div class="video-sub">
+            <span>${v.channel}</span>
+            <span class="dot">•</span>
+            <span>${v.views} ভিউ</span>
+            <span class="dot">•</span>
+            <span>${v.time}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ================== FILTER ==================
+function filterCategory(el, cat) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  currentCategory = cat;
+  const all = [...videos, ...myVideos];
+  const filtered = cat === 'সব' ? all : all.filter(v => v.category === cat);
+  renderFeed(filtered);
+}
+
+// ================== SEARCH ==================
+function openSearch() {
+  document.getElementById('searchBar').classList.add('active');
+  document.getElementById('topnav').style.display = 'none';
+  document.getElementById('categories').style.top = '57px';
+  setTimeout(() => document.getElementById('searchInput').focus(), 100);
+}
+function closeSearch() {
+  document.getElementById('searchBar').classList.remove('active');
+  document.getElementById('topnav').style.display = '';
+  document.getElementById('searchInput').value = '';
+  renderFeed([...videos, ...myVideos]);
+}
+function doSearch(q) {
+  const all = [...videos, ...myVideos];
+  if (!q.trim()) { renderFeed(all); return; }
+  const r = all.filter(v =>
+    v.title.toLowerCase().includes(q.toLowerCase()) ||
+    v.channel.toLowerCase().includes(q.toLowerCase()) ||
+    v.category.includes(q)
+  );
+  renderFeed(r);
+}
+
+// ================== VIDEO PLAYER ==================
+function openVideo(id) {
+  const all = [...videos, ...myVideos];
+  const v = all.find(x => x.id === id);
+  if (!v) return;
+  currentVideo = v;
+  liked = false; subscribed = false; playing = false;
+
+  document.getElementById('playerEmoji').textContent = v.emoji;
+  document.getElementById('playerTitle').textContent = v.title;
+  document.getElementById('playerStats').textContent = `${v.views} ভিউ • ${v.time}`;
+  document.getElementById('playerChannelAvatar').textContent = v.avatar;
+  document.getElementById('playerChannelAvatar').style.background = `linear-gradient(135deg,${v.color},${v.color}99)`;
+  document.getElementById('playerChannelName').textContent = v.channel;
+  document.getElementById('likeCount').textContent = formatNum(v.likes);
+  document.getElementById('likeBtn').classList.remove('liked');
+
+  const comments = v.comments || [];
+  document.getElementById('commentsTitle').textContent = `কমেন্ট (${comments.length})`;
+  renderComments(comments);
+
+  document.getElementById('playerScreen').classList.add('open');
+  document.querySelector('.bottom-nav').style.display = 'none';
+  document.querySelector('.topnav').style.display = 'none';
+  document.querySelector('.categories').style.display = 'none';
+}
+
+function closePlayer() {
+  document.getElementById('playerScreen').classList.remove('open');
+  document.querySelector('.bottom-nav').style.display = '';
+  document.querySelector('.topnav').style.display = '';
+  document.querySelector('.categories').style.display = '';
+  playing = false;
+}
+
+function togglePlay(btn) {
+  playing = !playing;
+  btn.textContent = playing ? '⏸' : '▶';
+  if (playing) showToast('▶ ভিডিও চলছে...');
+}
+
+function toggleLike() {
+  liked = !liked;
+  const btn = document.getElementById('likeBtn');
+  const count = document.getElementById('likeCount');
+  btn.classList.toggle('liked', liked);
+  const base = currentVideo ? currentVideo.likes : 1200;
+  count.textContent = formatNum(liked ? base + 1 : base);
+  showToast(liked ? '👍 লাইক করা হয়েছে!' : '👍 লাইক সরানো হয়েছে');
+}
+
+function toggleDislike() { showToast('👎 Dislike করা হয়েছে'); }
+function shareVideo() { showToast('🔗 লিংক কপি হয়েছে!'); }
+function saveVideo() { showToast('🔖 Saved করা হয়েছে!'); }
+
+function toggleSubscribe() {
+  subscribed = !subscribed;
+  const btn = document.getElementById('subBtn');
+  btn.textContent = subscribed ? '✅ Subscribed' : 'Subscribe';
+  btn.classList.toggle('subscribed', subscribed);
+  showToast(subscribed ? '🔔 Subscribed!' : 'Unsubscribed');
+}
+
+// ================== COMMENTS ==================
+function renderComments(comments) {
+  const colors = ['#e53e3e','#38a169','#3182ce','#805ad5','#d69e2e','#d53f8c'];
+  document.getElementById('commentsList').innerHTML = comments.map((c, i) => `
+    <div class="comment-item">
+      <div class="comment-avatar" style="background:linear-gradient(135deg,${c.color||colors[i%colors.length]},${c.color||colors[i%colors.length]}88)">${(c.name||'?')[0]}</div>
+      <div class="comment-body">
+        <div class="comment-name">${c.name}</div>
+        <div class="comment-text">${c.text}</div>
+        <div class="comment-likes">👍 ${c.likes} • Reply</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addComment() {
+  const input = document.getElementById('commentInput');
+  const text = input.value.trim();
+  if (!text) return;
+  if (!currentVideo.comments) currentVideo.comments = [];
+  currentVideo.comments.unshift({ name: 'আমি', color: '#805ad5', text, likes: 0 });
+  document.getElementById('commentsTitle').textContent = `কমেন্ট (${currentVideo.comments.length})`;
+  renderComments(currentVideo.comments);
+  input.value = '';
+  showToast('💬 কমেন্ট পোস্ট হয়েছে!');
+}
+
+// ================== UPLOAD ==================
+function openUpload() {
+  document.getElementById('uploadScreen').classList.add('open');
+  document.querySelector('.bottom-nav').style.display = 'none';
+}
+function closeUpload() {
+  document.getElementById('uploadScreen').classList.remove('open');
+  document.querySelector('.bottom-nav').style.display = '';
+}
+function handleFileSelect(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const preview = document.getElementById('uploadPreview');
+  preview.classList.remove('hidden');
+  preview.style.display = 'flex';
+  document.getElementById('uploadFileName').textContent = file.name;
+  document.getElementById('uploadFileSize').textContent = (file.size / (1024*1024)).toFixed(1) + ' MB';
+}
+function submitUpload() {
+  const title = document.getElementById('uploadTitle').value.trim();
+  if (!title) { showToast('⚠️ টাইটেল দিন!'); return; }
+  const cat = document.getElementById('uploadCat').value;
+  const newV = {
+    id: Date.now(), title, channel: 'আমার চ্যানেল', avatar: 'আ',
+    color: COLORS[Math.floor(Math.random()*COLORS.length)],
+    views: '০', time: 'এইমাত্র', duration: '0:00',
+    likes: 0, emoji: EMOJIS[Math.floor(Math.random()*EMOJIS.length)],
+    category: cat, comments: [], isOwn: true
+  };
+  myVideos.unshift(newV);
+  document.getElementById('uploadTitle').value = '';
+  document.getElementById('uploadDesc').value = '';
+  document.getElementById('uploadPreview').style.display = 'none';
+  document.getElementById('uploadPreview').classList.add('hidden');
+  document.getElementById('fileInput').value = '';
+  updateMyVideos();
+  closeUpload();
+  renderFeed([...myVideos, ...videos]);
+  showToast('✅ ভিডিও আপলোড হয়েছে!');
+}
+function updateMyVideos() {
+  document.getElementById('myVideosCount').textContent = myVideos.length;
+  const grid = document.getElementById('myVideosGrid');
+  if (!myVideos.length) {
+    grid.innerHTML = `<div style="color:var(--text2);font-size:13px;grid-column:1/-1;text-align:center;padding:30px 0"><div style="font-size:40px;margin-bottom:10px">📭</div>এখনো কোনো ভিডিও নেই। আপলোড করুন!</div>`;
+    return;
+  }
+  grid.innerHTML = myVideos.map(v => `
+    <div class="my-video-item" onclick="openVideo(${v.id})">
+      <div class="my-video-thumb">${v.emoji}</div>
+      <div class="my-video-title">${v.title}</div>
+    </div>
+  `).join('');
+}
+
+// ================== PROFILE ==================
+function openProfile() {
+  updateMyVideos();
+  document.getElementById('profileScreen').classList.add('open');
+  document.querySelector('.bottom-nav').style.display = 'none';
+}
+function closeProfile() {
+  document.getElementById('profileScreen').classList.remove('open');
+  document.querySelector('.bottom-nav').style.display = '';
+}
+
+// ================== TAB SWITCH ==================
+function switchTab(tab) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav' + tab.charAt(0).toUpperCase() + tab.slice(1))?.classList.add('active');
+  if (tab === 'home') {
+    renderFeed([...videos, ...myVideos]);
+    showToast('🏠 হোম');
+  } else if (tab === 'shorts') {
+    showToast('⚡ Shorts Coming Soon!');
+  } else if (tab === 'subs') {
+    showToast('📺 আপনার সাবস্ক্রিপশন');
+  } else if (tab === 'lib') {
+    showToast('📚 Library');
+  }
+}
+
+// ================== UTILS ==================
+function formatNum(n) {
+  if (n >= 1000000) return (n/1000000).toFixed(1) + 'M';
+  if (n >= 1000) return (n/1000).toFixed(1) + 'K';
+  return n.toString();
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ================== INIT ==================
+renderFeed(videos);
+</script>
+</body>
+  </html>
